@@ -26,17 +26,18 @@ This is a static site — any static file server works.
 npx serve . -l 4199
 ```
 
-Then open `http://localhost:4199`. Or just open `index.html` directly in a browser (some features relying on `localStorage` work fine from a `file://` URL too).
+Then open `http://localhost:4199` — that's the marketing landing page (`index.html`). Sign up, log in, use a demo account, or continue as a guest there to reach the app (`app.html`). Auth needs an actual server (not a `file://` URL) since it makes network requests.
 
 ## Project structure
 
 | File | Purpose |
 |---|---|
-| `index.html` | Page shell, fonts, favicon |
-| `style.css` | All styling (black/white theme, light/dark variants) |
+| `index.html` | Marketing landing page (hero, features, live demo deck) with the real sign-in/signup/demo/guest card, which routes into `app.html` |
+| `app.html` | The flashcard app shell, fonts, favicon |
+| `style.css` | App styling (black/white theme, light/dark variants). The landing page is styled separately via Tailwind CDN in `index.html` |
 | `data.js` | Static flashcard deck (`DECK`) |
 | `store.js` | Persistence layer — localStorage, scheduling, streaks, import/export |
-| `auth.js` | Optional Supabase signup, login, and logout |
+| `auth.js` | Supabase signup/login/logout, shared by `index.html` and `app.html` |
 | `app.js` | UI rendering and view logic (Home, Review, Quiz, Browse, Stats, Settings) |
 
 ## Tech

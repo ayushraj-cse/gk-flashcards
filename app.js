@@ -30,7 +30,7 @@ let authError = "";
 let authBusy = false;
 let authEmail = "";
 let authPassword = "";
-let authScreenSkipped = false;
+let authScreenSkipped = sessionStorage.getItem("recall_guest") === "1";
 
 document.documentElement.setAttribute("data-theme", Store.getSettings().theme || "dark");
 
@@ -201,6 +201,8 @@ async function submitAuth(which, form) {
 
 async function submitSignOut() {
   await Auth.signOut();
+  authScreenSkipped = false;
+  sessionStorage.removeItem("recall_guest");
   showToast("Signed out.", "info");
   render();
 }
@@ -421,6 +423,7 @@ function renderAuthGate() {
   skipBtn.textContent = "Continue without signing in";
   skipBtn.addEventListener("click", () => {
     authScreenSkipped = true;
+    sessionStorage.setItem("recall_guest", "1");
     render();
   });
   card.appendChild(skipBtn);
@@ -835,8 +838,8 @@ function renderAddCardModal() {
     submitAddCard(form);
   });
 
+  form.appendChild(actions);
   modal.appendChild(form);
-  modal.appendChild(actions);
   overlay.appendChild(modal);
   return overlay;
 }
@@ -920,6 +923,7 @@ function renderSettings() {
     signInBtn.textContent = "Sign in";
     signInBtn.addEventListener("click", () => {
       authScreenSkipped = false;
+      sessionStorage.removeItem("recall_guest");
       render();
     });
     accountSection.appendChild(signInBtn);

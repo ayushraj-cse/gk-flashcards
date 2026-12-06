@@ -1,23 +1,1255 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Recall — GK &amp; Vocabulary Flashcards</title>
-  <meta name="description" content="Recall is a spaced-repetition flashcard and quiz app for General Knowledge and Vocabulary, built for competitive-exam revision." />
-  <meta name="theme-color" content="#0a0a0a" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230a0a0a'/%3E%3Ccircle cx='50' cy='50' r='34' fill='none' stroke='%23f2f2f2' stroke-width='3'/%3E%3Ctext x='50' y='68' font-family='Georgia,serif' font-size='48' font-weight='600' text-anchor='middle' fill='%23f2f2f2'%3ER%3C/text%3E%3C/svg%3E" />
+  <title>Recall — GK &amp; Vocabulary</title>
+
+  <!-- Google Fonts: Playfair Display, Inter, JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            canvas: '#09090b',
+            surface: '#111113',
+            card: '#131315',
+            elevated: '#141416',
+            hairline: '#242428',
+            hairlineStrong: '#323238',
+            ink: '#ededed',
+            muted: '#888888',
+            subtle: '#a1a1aa',
+          },
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Strict Monochrome Base */
+    body {
+      background-color: #09090b;
+      color: #ededed;
+    }
+
+    /* Subtle Dot Grid Background Texture */
+    .bg-dot-grid {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* 3D Flashcard Mechanics */
+    .perspective-1200 {
+      perspective: 1200px;
+    }
+    .preserve-3d {
+      transform-style: preserve-3d;
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+
+    /* Subtle Floating Idle Animation for Hero Deck */
+    @keyframes subtleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .animate-float {
+      animation: subtleFloat 5.5s ease-in-out infinite;
+    }
+    .animate-float:hover {
+      animation-play-state: paused;
+    }
+
+    /* Card Swap Transition */
+    .card-swap-out {
+      opacity: 0;
+      transform: translateX(-18px) scale(0.98);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .card-swap-in {
+      animation: cardSwapIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes cardSwapIn {
+      from { opacity: 0; transform: translateX(14px) scale(0.98); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    /* Tactile Monochrome Keycaps */
+    .keycap {
+      box-shadow: 0 3px 0 0 #242428, 0 4px 10px rgba(0, 0, 0, 0.6);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .keycap:active,
+    .keycap.is-pressed {
+      transform: translateY(3px);
+      box-shadow: 0 0 0 0 #242428, 0 1px 2px rgba(0, 0, 0, 0.4);
+      border-color: #ffffff;
+      color: #ffffff;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #242428;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #323238;
+    }
+  </style>
 </head>
-<body>
-  <div id="app"></div>
+
+<body class="bg-[#09090b] text-[#ededed] antialiased selection:bg-white selection:text-black overflow-x-hidden">
+
+  <!-- ==================== 1. STICKY MINIMAL GLASSMORPHIC NAVBAR ==================== -->
+  <header class="sticky top-0 z-50 border-b border-[#242428] bg-[#09090b]/80 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <!-- Left: Brand Emblem & Wordmark -->
+      <a href="#" class="flex items-center gap-3 group focus:outline-none">
+        <div class="w-9 h-9 rounded-full border border-white/85 flex items-center justify-center bg-[#09090b] group-hover:bg-white group-hover:text-black transition-colors duration-200">
+          <span class="font-serif font-bold text-base leading-none">R</span>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-serif font-bold text-lg leading-tight tracking-tight text-white">Recall</span>
+          <span class="font-mono text-[9px] tracking-[0.18em] text-[#888888] uppercase leading-tight">GK &amp; VOCABULARY</span>
+        </div>
+      </a>
+
+      <!-- Center: Navigation Links -->
+      <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-[#a1a1aa]">
+        <a href="#features" class="hover:text-white transition-colors">Features</a>
+        <a href="#live-deck" class="hover:text-white transition-colors">Live Deck</a>
+        <a href="#how-it-works" class="hover:text-white transition-colors">How It Works</a>
+      </nav>
+
+      <!-- Right: Auth Actions -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button
+          type="button"
+          onclick="focusLoginEmail()"
+          class="px-3.5 py-2 text-xs sm:text-sm font-medium text-[#a1a1aa] hover:text-white transition-colors"
+        >
+          Sign in
+        </button>
+        <button
+          type="button"
+          onclick="handleDemoLogin('Demo account 1')"
+          class="px-4 py-2 rounded-full bg-white text-black text-xs sm:text-sm font-semibold hover:bg-[#e4e4e7] transition-all active:scale-[0.98]"
+        >
+          Try Demo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== 2. SPLIT HERO SECTION ==================== -->
+    <section class="relative border-b border-[#242428] overflow-hidden">
+      <!-- Subtle Dot Grid & Radial Monochrome Spotlight -->
+      <div class="absolute inset-0 bg-dot-grid [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_80%)] pointer-events-none"></div>
+      <div class="absolute -top-32 left-1/2 -translate-x-1/2 w-[720px] h-[360px] bg-white/[0.045] blur-3xl rounded-full pointer-events-none"></div>
+
+      <div class="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-20 lg:pt-20 lg:pb-28">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-start">
+
+          <!-- LEFT COLUMN: Editorial Pitch + Animated 3D Flashcard Deck -->
+          <div class="lg:col-span-7 space-y-8">
+            <div class="space-y-5">
+              <!-- Monochrome Pill Badge -->
+              <div class="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[#111113] border border-[#242428] font-mono text-[11px] tracking-[0.12em] text-[#a1a1aa] uppercase">
+                <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                <span>Spaced Repetition &bull; GK &amp; Vocabulary</span>
+              </div>
+
+              <!-- Editorial Headline -->
+              <h1 class="text-4xl sm:text-5xl lg:text-[3.4rem] font-semibold tracking-tight text-white leading-[1.08]">
+                Remember everything you study.
+                <span class="block font-serif italic font-medium text-[#d4d4d8] mt-1">Forget the noise.</span>
+              </h1>
+
+              <!-- Concise Subtitle -->
+              <p class="text-sm sm:text-base text-[#a1a1aa] max-w-xl leading-relaxed">
+                A distraction-free active recall studio crafted for General Knowledge, static facts, and high-frequency vocabulary. Flip, rate, and lock knowledge into long-term memory.
+              </p>
+            </div>
+
+            <!-- Interactive Animated 3D Stacked Flashcard Widget -->
+            <div class="max-w-xl pt-1">
+              <!-- Widget Top Bar -->
+              <div class="flex items-center justify-between mb-3 px-1">
+                <div class="flex items-center gap-2 font-mono text-[11px] text-[#888888]">
+                  <span>INTERACTIVE PREVIEW</span>
+                  <span class="text-[#323238]">|</span>
+                  <span>Press <kbd class="px-1.5 py-0.5 rounded bg-[#141416] border border-[#323238] text-[#ededed]">Space</kbd> to flip</span>
+                </div>
+                <span id="hero-counter" class="font-mono text-xs text-[#a1a1aa]">01 / 05</span>
+              </div>
+
+              <!-- Stacked 3D Card Container -->
+              <div class="relative pt-1 pb-5 animate-float">
+                <!-- Depth Layer 2 (Back-most) -->
+                <div class="absolute inset-x-7 top-6 bottom-0 rounded-2xl bg-[#111113] border border-[#242428]/70 pointer-events-none"></div>
+                <!-- Depth Layer 1 (Middle) -->
+                <div class="absolute inset-x-3.5 top-3.5 bottom-2.5 rounded-2xl bg-[#131315] border border-[#242428] pointer-events-none"></div>
+
+                <!-- Active 3D Card -->
+                <div id="hero-card-wrapper" class="relative perspective-1200">
+                  <div
+                    id="hero-card-inner"
+                    onclick="flipHeroCard()"
+                    role="button"
+                    tabindex="0"
+                    aria-label="Interactive flashcard. Click or press Space to flip."
+                    class="relative w-full min-h-[250px] sm:min-h-[265px] preserve-3d transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus:outline-none"
+                  >
+                    <!-- FRONT FACE -->
+                    <div class="absolute inset-0 backface-hidden rounded-2xl bg-[#141416] border border-[#323238] hover:border-white/40 transition-colors p-6 sm:p-7 flex flex-col justify-between shadow-2xl">
+                      <div class="flex items-center justify-between">
+                        <span id="hero-tag-front" class="font-mono text-[10px] uppercase tracking-[0.14em] px-2.5 py-1 rounded-md bg-white/[0.06] border border-[#242428] text-[#ededed]">
+                          VOCABULARY
+                        </span>
+                        <span class="font-mono text-[10px] uppercase tracking-widest text-[#888888]">Front</span>
+                      </div>
+
+                      <div class="my-auto py-4">
+                        <h3 id="hero-question" class="text-2xl sm:text-3xl font-serif font-semibold text-white tracking-tight leading-snug">
+                          Ephemeral
+                        </h3>
+                        <p id="hero-hint" class="mt-2 text-xs text-[#888888] font-mono">
+                          adj. &bull; Click card to reveal definition
+                        </p>
+                      </div>
+
+                      <div class="pt-3 border-t border-[#242428] flex items-center justify-between text-xs text-[#888888]">
+                        <span>Tap to flip</span>
+                        <span class="font-mono text-[11px]">Space &crarr;</span>
+                      </div>
+                    </div>
+
+                    <!-- BACK FACE -->
+                    <div class="absolute inset-0 backface-hidden rotate-y-180 rounded-2xl bg-[#141416] border border-white/60 p-6 sm:p-7 flex flex-col justify-between shadow-2xl">
+                      <div class="flex items-center justify-between">
+                        <span id="hero-tag-back" class="font-mono text-[10px] uppercase tracking-[0.14em] px-2.5 py-1 rounded-md bg-white text-black font-semibold">
+                          VOCABULARY
+                        </span>
+                        <span class="font-mono text-[10px] uppercase tracking-widest text-white">Answer</span>
+                      </div>
+
+                      <div class="my-auto py-3 space-y-2.5">
+                        <p id="hero-answer" class="text-base sm:text-lg font-semibold text-white leading-snug">
+                          Lasting for a very short time; transitory.
+                        </p>
+                        <p id="hero-context" class="text-xs sm:text-sm text-[#a1a1aa] leading-relaxed border-l-2 border-[#323238] pl-3">
+                          "Morning dew is ephemeral, vanishing within minutes of sunrise."
+                        </p>
+                      </div>
+
+                      <div class="pt-3 border-t border-[#242428] flex items-center justify-between text-xs text-[#888888]">
+                        <span>Use arrows or buttons below</span>
+                        <span class="font-mono text-[11px]">&larr; / &rarr;</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Prev / Flip / Next Controls -->
+              <div class="flex items-center justify-between gap-3 pt-1">
+                <button
+                  type="button"
+                  onclick="navigateHeroCard(-1)"
+                  class="px-4 py-2 rounded-xl bg-[#111113] border border-[#242428] hover:border-[#323238] hover:text-white text-xs font-medium text-[#a1a1aa] transition-colors flex items-center gap-1.5"
+                >
+                  <span>&larr;</span> Prev
+                </button>
+                <button
+                  type="button"
+                  onclick="flipHeroCard()"
+                  class="flex-1 sm:flex-none sm:px-8 py-2 rounded-xl bg-white text-black hover:bg-[#e4e4e7] text-xs font-semibold transition-all active:scale-[0.98]"
+                >
+                  Flip Card
+                </button>
+                <button
+                  type="button"
+                  onclick="navigateHeroCard(1)"
+                  class="px-4 py-2 rounded-xl bg-[#111113] border border-[#242428] hover:border-[#323238] hover:text-white text-xs font-medium text-[#a1a1aa] transition-colors flex items-center gap-1.5"
+                >
+                  Next <span>&rarr;</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: Exact Embedded Recall Login Card -->
+          <div class="lg:col-span-5 w-full max-w-[420px] mx-auto lg:ml-auto lg:mr-0 lg:mt-4">
+            <div id="auth-card" class="rounded-2xl bg-[#131315] border border-[#262629] p-6 sm:p-8 shadow-[0_24px_60px_rgba(0,0,0,0.65)] transition-all duration-300">
+              <!-- Card Header: Circular R Emblem + Recall + GK & VOCABULARY -->
+              <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-3.5">
+                  <div class="w-11 h-11 rounded-full border border-white/85 flex items-center justify-center bg-[#09090b] shrink-0">
+                    <span class="font-serif font-bold text-xl text-white leading-none">R</span>
+                  </div>
+                  <div>
+                    <h2 class="font-serif font-bold text-xl text-white leading-tight tracking-tight">Recall</h2>
+                    <p class="font-mono text-[10px] tracking-[0.2em] text-[#888888] uppercase mt-0.5">GK &amp; VOCABULARY</p>
+                  </div>
+                </div>
+
+                <!-- Dynamic Session Status Badge (Revealed on Login/Demo) -->
+                <span id="auth-status-badge" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/25 font-mono text-[10px] text-white">
+                  <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                  <span id="auth-status-text">Active</span>
+                </span>
+              </div>
+
+              <!-- Intro Copy -->
+              <p class="text-[13px] text-[#888888] leading-relaxed mb-6">
+                Sign in to continue. Your flashcard progress stays on this device either way.
+              </p>
+
+              <!-- Login / Signup Form -->
+              <form id="recall-auth-form" onsubmit="handleAuthSubmit(event, 'login')" novalidate class="space-y-3.5">
+                <div>
+                  <label for="auth-email" class="sr-only">Email</label>
+                  <input
+                    id="auth-email"
+                    type="email"
+                    autocomplete="email"
+                    placeholder="Email"
+                    class="w-full px-3.5 py-2.5 rounded-lg bg-[#1a1a1d] border border-[#2c2c30] text-sm text-white placeholder-[#71717a] focus:outline-none focus:border-white focus:ring-1 focus:ring-white/40 transition-all"
+                  />
+                </div>
+
+                <div>
+                  <label for="auth-password" class="sr-only">Password</label>
+                  <input
+                    id="auth-password"
+                    type="password"
+                    autocomplete="current-password"
+                    placeholder="Password (min 6 characters)"
+                    class="w-full px-3.5 py-2.5 rounded-lg bg-[#1a1a1d] border border-[#2c2c30] text-sm text-white placeholder-[#71717a] focus:outline-none focus:border-white focus:ring-1 focus:ring-white/40 transition-all"
+                  />
+                </div>
+
+                <!-- Inline Validation Feedback -->
+                <p id="auth-error" class="hidden font-mono text-[11px] text-white/90 bg-white/[0.06] border border-white/20 rounded-md px-3 py-2"></p>
+
+                <!-- Action Row (Right-Aligned) -->
+                <div class="flex items-center justify-end gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onclick="handleAuthSubmit(event, 'signup')"
+                    class="px-4 py-2 rounded-lg bg-[#18181b] border border-[#2e2e32] hover:border-white/40 text-sm font-medium text-[#ededed] transition-colors active:scale-[0.98]"
+                  >
+                    Sign up
+                  </button>
+                  <button
+                    type="submit"
+                    class="px-5 py-2 rounded-lg bg-white hover:bg-[#e4e4e7] text-sm font-semibold text-black transition-all active:scale-[0.98]"
+                  >
+                    Log in
+                  </button>
+                </div>
+              </form>
+
+              <!-- Demo Section -->
+              <div class="mt-7 pt-6 border-t border-[#242428]">
+                <p class="text-[13px] text-[#888888] leading-relaxed mb-4">
+                  Or jump straight in with a demo account &mdash; no typing required:
+                </p>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onclick="handleDemoLogin('Demo account 1')"
+                    class="py-2.5 px-3 rounded-lg bg-[#18181b] border border-[#2c2c30] hover:border-white/50 hover:text-white text-xs sm:text-[13px] font-medium text-[#ededed] transition-all active:scale-[0.98]"
+                  >
+                    Demo account 1
+                  </button>
+                  <button
+                    type="button"
+                    onclick="handleDemoLogin('Demo account 2')"
+                    class="py-2.5 px-3 rounded-lg bg-[#18181b] border border-[#2c2c30] hover:border-white/50 hover:text-white text-xs sm:text-[13px] font-medium text-[#ededed] transition-all active:scale-[0.98]"
+                  >
+                    Demo account 2
+                  </button>
+                </div>
+
+                <!-- Bottom Guest Link -->
+                <div class="mt-5 text-center">
+                  <button
+                    type="button"
+                    onclick="handleGuestContinue()"
+                    class="text-xs text-[#888888] hover:text-white underline underline-offset-4 decoration-[#3f3f46] hover:decoration-white transition-colors"
+                  >
+                    Continue without signing in
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. MONOCHROME BENTO FEATURE GRID ==================== -->
+    <section id="features" class="py-20 lg:py-28 border-b border-[#242428]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <!-- Section Header -->
+        <div class="max-w-2xl mb-12">
+          <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-[#888888] mb-2.5">
+            Engineered for Memory
+          </p>
+          <h2 class="text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+            Built for <span class="font-serif italic font-normal text-[#d4d4d8]">Deep Retention.</span>
+          </h2>
+          <p class="mt-3 text-sm sm:text-base text-[#a1a1aa]">
+            Pure monochrome focus. Every visual cue is intentional—designed to keep your eyes on the facts, not on clutter.
+          </p>
+        </div>
+
+        <!-- 4-Card Asymmetric Bento Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+          <!-- CARD 1 (Wide - 2 cols): Spaced Repetition Curve -->
+          <div class="lg:col-span-2 rounded-2xl bg-[#111113] border border-[#242428] p-6 sm:p-8 flex flex-col justify-between">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
+              <div>
+                <h3 class="text-lg font-semibold text-white tracking-tight">Spaced Repetition Curve</h3>
+                <p class="text-sm text-[#888888] mt-1 max-w-md">
+                  Reviews are timed right before memory decays—turning fragile short-term reading into durable recall.
+                </p>
+              </div>
+              <div class="flex items-center gap-4 font-mono text-[11px] shrink-0">
+                <span class="flex items-center gap-2 text-white">
+                  <span class="w-2.5 h-0.5 bg-white"></span>
+                  Recall Active Retention
+                </span>
+                <span class="flex items-center gap-2 text-[#888888]">
+                  <span class="w-3 border-t border-dashed border-[#71717a]"></span>
+                  Forgetting Curve
+                </span>
+              </div>
+            </div>
+
+            <!-- Monochrome SVG Chart -->
+            <div class="rounded-xl bg-[#09090b] border border-[#242428] p-4 sm:p-5">
+              <svg viewBox="0 0 600 195" class="w-full h-auto overflow-visible" role="img" aria-label="Monochrome spaced repetition retention curve">
+                <defs>
+                  <linearGradient id="monoArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14" />
+                    <stop offset="100%" stop-color="#ffffff" stop-opacity="0.0" />
+                  </linearGradient>
+                  <filter id="whiteGlow" x="-10%" y="-10%" width="120%" height="120%">
+                    <feGaussianBlur stdDeviation="2.5" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+
+                <!-- Grid Lines -->
+                <line x1="42" y1="22" x2="585" y2="22" stroke="#1e1e22" stroke-width="1" />
+                <line x1="42" y1="62" x2="585" y2="62" stroke="#2c2c32" stroke-width="1" stroke-dasharray="3 4" />
+                <line x1="42" y1="115" x2="585" y2="115" stroke="#1e1e22" stroke-width="1" />
+                <line x1="42" y1="168" x2="585" y2="168" stroke="#242428" stroke-width="1" />
+
+                <!-- Y Labels -->
+                <text x="34" y="26" text-anchor="end" fill="#71717a" class="font-mono text-[10px]">100%</text>
+                <text x="34" y="66" text-anchor="end" fill="#ededed" class="font-mono text-[10px]">90%</text>
+                <text x="34" y="119" text-anchor="end" fill="#71717a" class="font-mono text-[10px]">50%</text>
+                <text x="34" y="172" text-anchor="end" fill="#71717a" class="font-mono text-[10px]">0%</text>
+
+                <!-- Dashed Gray Forgetting Curve -->
+                <path
+                  d="M 42 22 C 95 108, 180 148, 330 160 C 440 165, 515 166, 585 167"
+                  fill="none"
+                  stroke="#52525b"
+                  stroke-width="2"
+                  stroke-dasharray="5 5"
+                />
+
+                <!-- Recall Area Fill -->
+                <path
+                  d="M 42 22 Q 78 52, 112 60 L 112 24 Q 170 50, 228 57 L 228 24 Q 315 47, 392 54 L 392 24 Q 495 40, 585 46 L 585 168 L 42 168 Z"
+                  fill="url(#monoArea)"
+                />
+
+                <!-- Glowing White Recall Retention Curve -->
+                <path
+                  d="M 42 22 Q 78 52, 112 60 L 112 24 Q 170 50, 228 57 L 228 24 Q 315 47, 392 54 L 392 24 Q 495 40, 585 46"
+                  fill="none"
+                  stroke="#ffffff"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  filter="url(#whiteGlow)"
+                />
+
+                <!-- Review Nodes -->
+                <circle cx="112" cy="24" r="4" fill="#09090b" stroke="#ffffff" stroke-width="2" />
+                <circle cx="228" cy="24" r="4" fill="#09090b" stroke="#ffffff" stroke-width="2" />
+                <circle cx="392" cy="24" r="4" fill="#09090b" stroke="#ffffff" stroke-width="2" />
+
+                <!-- X-Axis Day Markers -->
+                <text x="112" y="188" text-anchor="middle" fill="#a1a1aa" class="font-mono text-[10px]">Day 1</text>
+                <text x="228" y="188" text-anchor="middle" fill="#a1a1aa" class="font-mono text-[10px]">Day 3</text>
+                <text x="392" y="188" text-anchor="middle" fill="#a1a1aa" class="font-mono text-[10px]">Day 7</text>
+                <text x="585" y="188" text-anchor="end" fill="#a1a1aa" class="font-mono text-[10px]">Day 21</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- CARD 2 (1 col): Curated GK & Vocab Decks -->
+          <div class="lg:col-span-1 rounded-2xl bg-[#111113] border border-[#242428] p-6 sm:p-8 flex flex-col justify-between">
+            <div>
+              <h3 class="text-lg font-semibold text-white tracking-tight">Curated GK &amp; Vocab Decks</h3>
+              <p class="text-sm text-[#888888] mt-1">
+                Structured decks ready out of the box for competitive exams and daily reading.
+              </p>
+            </div>
+
+            <!-- Stylized Monochrome Deck Mini-Cards -->
+            <div class="mt-7 space-y-3">
+              <!-- Deck 1 -->
+              <div class="rounded-xl bg-[#141416] border border-[#242428] p-3.5 hover:border-[#323238] transition-colors">
+                <div class="flex items-center justify-between text-xs mb-2">
+                  <span class="font-medium text-white">Static GK</span>
+                  <span class="font-mono text-[10px] text-[#888888]">420 cards</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-[#242428] overflow-hidden">
+                  <div class="h-full w-[78%] bg-white rounded-full"></div>
+                </div>
+              </div>
+
+              <!-- Deck 2 -->
+              <div class="rounded-xl bg-[#141416] border border-[#242428] p-3.5 hover:border-[#323238] transition-colors">
+                <div class="flex items-center justify-between text-xs mb-2">
+                  <span class="font-medium text-white">High-Yield Vocab</span>
+                  <span class="font-mono text-[10px] text-[#888888]">650 cards</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-[#242428] overflow-hidden">
+                  <div class="h-full w-[62%] bg-white rounded-full"></div>
+                </div>
+              </div>
+
+              <!-- Deck 3 -->
+              <div class="rounded-xl bg-[#141416] border border-[#242428] p-3.5 hover:border-[#323238] transition-colors">
+                <div class="flex items-center justify-between text-xs mb-2">
+                  <span class="font-medium text-white">Polity &amp; History</span>
+                  <span class="font-mono text-[10px] text-[#888888]">310 cards</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-[#242428] overflow-hidden">
+                  <div class="h-full w-[88%] bg-white rounded-full"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- CARD 3 (1 col): Keyboard-First Flow -->
+          <div class="lg:col-span-1 rounded-2xl bg-[#111113] border border-[#242428] p-6 sm:p-8 flex flex-col justify-between">
+            <div>
+              <h3 class="text-lg font-semibold text-white tracking-tight">Keyboard-First Flow</h3>
+              <p class="text-sm text-[#888888] mt-1">
+                Review 100 cards in minutes without lifting your fingers from the keyboard.
+              </p>
+            </div>
+
+            <!-- Interactive Tactile Keycaps -->
+            <div class="mt-8 space-y-3">
+              <div class="flex items-center justify-center gap-2">
+                <button type="button" data-key="ArrowLeft" onclick="pressKeycap('ArrowLeft')" class="keycap w-11 h-11 rounded-xl bg-[#141416] border border-[#323238] font-mono text-sm text-[#ededed] flex items-center justify-center">&larr;</button>
+                <button type="button" data-key="1" onclick="pressKeycap('1')" class="keycap w-11 h-11 rounded-xl bg-[#141416] border border-[#323238] font-mono text-sm text-[#ededed] flex items-center justify-center">1</button>
+                <button type="button" data-key="2" onclick="pressKeycap('2')" class="keycap w-11 h-11 rounded-xl bg-[#141416] border border-[#323238] font-mono text-sm text-[#ededed] flex items-center justify-center">2</button>
+                <button type="button" data-key="3" onclick="pressKeycap('3')" class="keycap w-11 h-11 rounded-xl bg-[#141416] border border-[#323238] font-mono text-sm text-[#ededed] flex items-center justify-center">3</button>
+                <button type="button" data-key="ArrowRight" onclick="pressKeycap('ArrowRight')" class="keycap w-11 h-11 rounded-xl bg-[#141416] border border-[#323238] font-mono text-sm text-[#ededed] flex items-center justify-center">&rarr;</button>
+              </div>
+              <div class="flex justify-center">
+                <button type="button" data-key="Space" onclick="pressKeycap('Space')" class="keycap w-52 h-11 rounded-xl bg-[#141416] border border-[#323238] font-mono text-xs tracking-widest text-[#ededed] flex items-center justify-center">
+                  SPACE &mdash; FLIP
+                </button>
+              </div>
+              <p id="keycap-readout" class="text-center font-mono text-[11px] text-[#888888] pt-1">
+                Click or press any key above
+              </p>
+            </div>
+          </div>
+
+          <!-- CARD 4 (Wide - 2 cols): Daily Consistency Heatmap & Local-First Sync -->
+          <div class="lg:col-span-2 rounded-2xl bg-[#111113] border border-[#242428] p-6 sm:p-8 flex flex-col justify-between">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+              <div>
+                <h3 class="text-lg font-semibold text-white tracking-tight">Daily Consistency Heatmap</h3>
+                <p class="text-sm text-[#888888] mt-1">
+                  18 weeks of daily recall streaks tracked right in your browser.
+                </p>
+              </div>
+              <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#141416] border border-[#323238] font-mono text-[11px] text-[#ededed] shrink-0 self-start sm:self-center">
+                <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                Local-first storage &mdash; works offline
+              </div>
+            </div>
+
+            <!-- 18-Week Monochrome Heatmap Grid (Populated via JS) -->
+            <div class="rounded-xl bg-[#09090b] border border-[#242428] p-4 sm:p-5 overflow-x-auto">
+              <div id="heatmap-grid" class="grid grid-flow-col grid-rows-7 gap-1.5 w-max mx-auto"></div>
+
+              <div class="mt-4 pt-3 border-t border-[#1e1e22] flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+                <span id="heatmap-tooltip" class="text-[#a1a1aa]">Hover any square to inspect daily reviews</span>
+                <div class="flex items-center gap-1.5 text-[#888888] text-[10px]">
+                  <span>Less</span>
+                  <span class="w-3 h-3 rounded-[3px] bg-[#18181b] border border-[#242428]"></span>
+                  <span class="w-3 h-3 rounded-[3px] bg-[#3f3f46]"></span>
+                  <span class="w-3 h-3 rounded-[3px] bg-[#71717a]"></span>
+                  <span class="w-3 h-3 rounded-[3px] bg-[#d4d4d8]"></span>
+                  <span class="w-3 h-3 rounded-[3px] bg-[#ffffff]"></span>
+                  <span>More</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. INTERACTIVE MINI STUDY SESSION ==================== -->
+    <section id="live-deck" class="py-20 lg:py-28 border-b border-[#242428] bg-[#0c0c0e]">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6">
+        <!-- Header -->
+        <div class="text-center max-w-xl mx-auto mb-10">
+          <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-[#888888] mb-2.5">
+            Live Deck
+          </p>
+          <h2 class="text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+            Test Your Recall <span class="font-serif italic font-normal text-[#d4d4d8]">Right Now.</span>
+          </h2>
+          <p class="mt-3 text-sm text-[#a1a1aa]">
+            Filter by category, flip the card, and mark whether you got it right to watch your session mastery update live.
+          </p>
+        </div>
+
+        <!-- Filter Pills + Live Progress Bar -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
+          <div class="inline-flex p-1 rounded-xl bg-[#111113] border border-[#242428]">
+            <button type="button" id="filter-all" onclick="setStudyFilter('all')" class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-white text-black transition-all">
+              All Cards
+            </button>
+            <button type="button" id="filter-gk" onclick="setStudyFilter('gk')" class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-[#a1a1aa] hover:text-white transition-all">
+              General Knowledge
+            </button>
+            <button type="button" id="filter-vocab" onclick="setStudyFilter('vocab')" class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-[#a1a1aa] hover:text-white transition-all">
+              Vocabulary
+            </button>
+          </div>
+
+          <div class="flex items-center gap-4 font-mono text-xs text-[#a1a1aa]">
+            <span>Mastery: <strong id="study-mastery" class="text-white">0%</strong></span>
+            <span class="text-[#323238]">|</span>
+            <span id="study-counter">1 / 6</span>
+          </div>
+        </div>
+
+        <!-- Monochrome Progress Bar -->
+        <div class="w-full h-1 rounded-full bg-[#242428] overflow-hidden mb-6">
+          <div id="study-progress-bar" class="h-full bg-white transition-all duration-300" style="width: 16.6%;"></div>
+        </div>
+
+        <!-- Wide 3D Flashcard Stage -->
+        <div class="perspective-1200">
+          <div
+            id="study-card-inner"
+            onclick="flipStudyCard()"
+            role="button"
+            tabindex="0"
+            class="relative w-full min-h-[250px] sm:min-h-[270px] preserve-3d transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus:outline-none"
+          >
+            <!-- Study Front -->
+            <div class="absolute inset-0 backface-hidden rounded-2xl bg-[#131315] border border-[#2c2c30] hover:border-white/40 transition-colors p-7 sm:p-10 flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span id="study-tag-front" class="font-mono text-[10px] uppercase tracking-[0.16em] px-2.5 py-1 rounded bg-white/[0.06] border border-[#242428] text-[#ededed]">
+                  GENERAL KNOWLEDGE
+                </span>
+                <span class="font-mono text-[11px] text-[#888888]">Click to flip</span>
+              </div>
+
+              <div class="my-auto py-4 text-center">
+                <h3 id="study-question" class="text-xl sm:text-2xl font-serif font-semibold text-white leading-snug max-w-2xl mx-auto">
+                  Which constitutional amendment lowered the voting age in India from 21 to 18?
+                </h3>
+              </div>
+
+              <div class="text-center font-mono text-[11px] text-[#71717a]">
+                Reveal answer before rating
+              </div>
+            </div>
+
+            <!-- Study Back -->
+            <div class="absolute inset-0 backface-hidden rotate-y-180 rounded-2xl bg-[#131315] border border-white/60 p-7 sm:p-10 flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span id="study-tag-back" class="font-mono text-[10px] uppercase tracking-[0.16em] px-2.5 py-1 rounded bg-white text-black font-semibold">
+                  GENERAL KNOWLEDGE
+                </span>
+                <span class="font-mono text-[11px] text-white">Answer</span>
+              </div>
+
+              <div class="my-auto py-4 text-center max-w-2xl mx-auto space-y-2">
+                <p id="study-answer" class="text-lg sm:text-xl font-semibold text-white">
+                  61st Constitutional Amendment Act, 1988
+                </p>
+                <p id="study-detail" class="text-xs sm:text-sm text-[#a1a1aa] leading-relaxed">
+                  It amended Article 326 of the Indian Constitution, coming into effect in March 1989.
+                </p>
+              </div>
+
+              <div class="text-center font-mono text-[11px] text-[#888888]">
+                Rate your recall below
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Study Action Buttons -->
+        <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button
+            type="button"
+            onclick="rateStudyCard(false)"
+            class="w-full sm:w-44 py-2.5 px-5 rounded-xl bg-[#141416] border border-[#323238] hover:border-white/50 text-sm font-medium text-[#ededed] transition-all active:scale-[0.98]"
+          >
+            Need Review
+          </button>
+          <button
+            type="button"
+            onclick="rateStudyCard(true)"
+            class="w-full sm:w-44 py-2.5 px-5 rounded-xl bg-white hover:bg-[#e4e4e7] text-sm font-semibold text-black transition-all active:scale-[0.98]"
+          >
+            Got It
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. HOW IT WORKS (3 MINIMAL STEPS) ==================== -->
+    <section id="how-it-works" class="py-20 lg:py-28 border-b border-[#242428]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="max-w-xl mb-14">
+          <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-[#888888] mb-2.5">
+            Workflow
+          </p>
+          <h2 class="text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+            Three steps to <span class="font-serif italic font-normal text-[#d4d4d8]">effortless recall.</span>
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <!-- Step 01 -->
+          <div class="pt-6 border-t border-[#323238] space-y-3">
+            <span class="font-serif italic text-4xl text-white/90 block">01</span>
+            <h3 class="text-lg font-semibold text-white">Pick a Deck</h3>
+            <p class="text-sm text-[#888888] leading-relaxed">
+              Choose from curated General Knowledge, Polity, History, or high-frequency Vocabulary decks—or add your own custom cards.
+            </p>
+          </div>
+
+          <!-- Step 02 -->
+          <div class="pt-6 border-t border-[#323238] space-y-3">
+            <span class="font-serif italic text-4xl text-white/90 block">02</span>
+            <h3 class="text-lg font-semibold text-white">Flip &amp; Rate with Active Recall</h3>
+            <p class="text-sm text-[#888888] leading-relaxed">
+              Test yourself before flipping. Use quick keyboard shortcuts to rate how easily you retrieved the answer.
+            </p>
+          </div>
+
+          <!-- Step 03 -->
+          <div class="pt-6 border-t border-[#323238] space-y-3">
+            <span class="font-serif italic text-4xl text-white/90 block">03</span>
+            <h3 class="text-lg font-semibold text-white">Lock It Into Long-Term Memory</h3>
+            <p class="text-sm text-[#888888] leading-relaxed">
+              Spaced intervals automatically resurface tough facts right before you forget them, while progress stays saved on your device.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 6. MINIMAL MONOCHROME FOOTER ==================== -->
+  <footer class="bg-[#09090b] py-12">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-6">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full border border-white/80 flex items-center justify-center">
+          <span class="font-serif font-bold text-sm text-white leading-none">R</span>
+        </div>
+        <div>
+          <span class="font-serif font-bold text-base text-white">Recall</span>
+          <span class="font-mono text-[10px] tracking-[0.16em] text-[#888888] uppercase ml-2">&mdash; GK &amp; Vocabulary</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-6 text-xs text-[#888888]">
+        <a href="#features" class="hover:text-white transition-colors">Features</a>
+        <a href="#live-deck" class="hover:text-white transition-colors">Live Deck</a>
+        <a href="#how-it-works" class="hover:text-white transition-colors">How It Works</a>
+        <button type="button" onclick="focusLoginEmail()" class="hover:text-white transition-colors">Sign in</button>
+      </div>
+
+      <p class="font-mono text-[11px] text-[#71717a]">
+        &copy; 2026 Recall. All rights reserved.
+      </p>
+    </div>
+  </footer>
+
+  <!-- ==================== MONOCHROME BOTTOM TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 translate-y-4 opacity-0 pointer-events-none transition-all duration-200">
+    <div class="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#141416] border border-[#323238] text-white text-xs sm:text-sm font-medium shadow-[0_12px_32px_rgba(0,0,0,0.75)] whitespace-nowrap">
+      <span class="w-2 h-2 rounded-full bg-white"></span>
+      <span id="toast-message">Notification</span>
+    </div>
+  </div>
+
+  <!-- Real Supabase auth (shared with the app) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="data.js"></script>
-  <script src="store.js"></script>
   <script src="auth.js"></script>
-  <script src="app.js"></script>
+
+  <!-- ==================== INTERACTIVE JAVASCRIPT ==================== -->
+  <script>
+    // ---------------------------------------------------------
+    // 1. TOAST HELPER
+    // ---------------------------------------------------------
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msg = document.getElementById('toast-message');
+      msg.textContent = message;
+      toast.classList.remove('translate-y-4', 'opacity-0', 'pointer-events-none');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-4', 'opacity-0', 'pointer-events-none');
+      }, 2800);
+    }
+
+    // ---------------------------------------------------------
+    // 2. EMBEDDED RECALL AUTH CARD — real Supabase wiring
+    // ---------------------------------------------------------
+    const DEMO_ACCOUNTS = {
+      'demo account 1': { email: 'demo.recall.verify@gmail.com', password: 'password123' },
+      'demo account 2': { email: 'demo2.recall.verify@gmail.com', password: 'password123' },
+    };
+
+    function focusLoginEmail() {
+      const card = document.getElementById('auth-card');
+      const emailInput = document.getElementById('auth-email');
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => emailInput.focus(), 350);
+    }
+
+    function setAuthActiveState(label) {
+      const badge = document.getElementById('auth-status-badge');
+      const text = document.getElementById('auth-status-text');
+      const card = document.getElementById('auth-card');
+      text.textContent = label;
+      badge.classList.remove('hidden');
+      badge.classList.add('inline-flex');
+      card.classList.add('border-white/40');
+      setTimeout(() => card.classList.remove('border-white/40'), 1400);
+    }
+
+    function goToApp() {
+      setTimeout(() => {
+        window.location.href = 'app.html';
+      }, 700);
+    }
+
+    async function handleAuthSubmit(event, mode) {
+      if (event) event.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const errorEl = document.getElementById('auth-error');
+      errorEl.classList.add('hidden');
+
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        errorEl.textContent = 'Please enter a valid email address.';
+        errorEl.classList.remove('hidden');
+        return;
+      }
+      if (password.length < 6) {
+        errorEl.textContent = 'Password must be at least 6 characters.';
+        errorEl.classList.remove('hidden');
+        return;
+      }
+
+      const result = mode === 'signup' ? await Auth.signUp(email, password) : await Auth.signIn(email, password);
+      if (!result.ok) {
+        errorEl.textContent = result.error;
+        errorEl.classList.remove('hidden');
+        return;
+      }
+
+      if (result.needsConfirmation) {
+        showToast('Check your email to confirm your account.');
+        return;
+      }
+
+      const actionText = mode === 'signup' ? 'Account created' : 'Signed in';
+      setAuthActiveState('Signed In');
+      showToast(`${actionText} as ${email} — loading your decks...`);
+      goToApp();
+    }
+
+    async function handleDemoLogin(accountName) {
+      const errorEl = document.getElementById('auth-error');
+      errorEl.classList.add('hidden');
+
+      const account = DEMO_ACCOUNTS[accountName.toLowerCase()];
+      if (!account) return;
+
+      const result = await Auth.signIn(account.email, account.password);
+      if (!result.ok) {
+        errorEl.textContent = result.error;
+        errorEl.classList.remove('hidden');
+        return;
+      }
+
+      setAuthActiveState(accountName);
+      showToast(`Signed in as ${accountName} — loading your decks...`);
+      goToApp();
+    }
+
+    function handleGuestContinue() {
+      document.getElementById('auth-error').classList.add('hidden');
+      sessionStorage.setItem('recall_guest', '1');
+      setAuthActiveState('Guest Mode');
+      showToast('Continuing locally — progress saved on this device.');
+      goToApp();
+    }
+
+    // ---------------------------------------------------------
+    // 3. HERO ANIMATED 3D FLASHCARD DECK (5 GK & VOCAB CARDS)
+    // ---------------------------------------------------------
+    const heroDeck = [
+      {
+        tag: 'VOCABULARY',
+        question: 'Ephemeral',
+        hint: 'adj. • Click card to reveal definition',
+        answer: 'Lasting for a very short time; transitory.',
+        context: '"Morning dew is ephemeral, vanishing within minutes of sunrise."'
+      },
+      {
+        tag: 'GK • POLITY',
+        question: 'Article 32 of the Indian Constitution',
+        hint: 'Constitutional Remedies • Click to reveal',
+        answer: 'Right to Constitutional Remedies — empowers citizens to move the Supreme Court for enforcement of Fundamental Rights.',
+        context: 'Dr. B. R. Ambedkar called Article 32 the "heart and soul" of the Constitution.'
+      },
+      {
+        tag: 'VOCABULARY',
+        question: 'Ubiquitous',
+        hint: 'adj. • Click card to reveal definition',
+        answer: 'Present, appearing, or found everywhere.',
+        context: '"Smartphones have become ubiquitous in modern daily life."'
+      },
+      {
+        tag: 'GK • ECONOMICS',
+        question: 'Bretton Woods Conference (1944)',
+        hint: 'Global Institutions • Click to reveal',
+        answer: 'Established the International Monetary Fund (IMF) and the World Bank (IBRD).',
+        context: 'Held in New Hampshire, USA, it shaped the post-WWII international monetary system.'
+      },
+      {
+        tag: 'VOCABULARY',
+        question: 'Sycophant',
+        hint: 'noun • Click card to reveal definition',
+        answer: 'A person who acts obsequiously toward someone important in order to gain advantage.',
+        context: '"The ruler was surrounded by sycophants who praised every decree."'
+      }
+    ];
+
+    let heroIndex = 0;
+    let heroFlipped = false;
+    let heroAnimating = false;
+
+    function renderHeroCard() {
+      const c = heroDeck[heroIndex];
+      document.getElementById('hero-counter').textContent = `0${heroIndex + 1} / 0${heroDeck.length}`;
+      document.getElementById('hero-tag-front').textContent = c.tag;
+      document.getElementById('hero-tag-back').textContent = c.tag;
+      document.getElementById('hero-question').textContent = c.question;
+      document.getElementById('hero-hint').textContent = c.hint;
+      document.getElementById('hero-answer').textContent = c.answer;
+      document.getElementById('hero-context').textContent = c.context;
+    }
+
+    function flipHeroCard() {
+      if (heroAnimating) return;
+      heroFlipped = !heroFlipped;
+      const inner = document.getElementById('hero-card-inner');
+      inner.classList.toggle('rotate-y-180', heroFlipped);
+    }
+
+    function navigateHeroCard(dir) {
+      if (heroAnimating) return;
+      heroAnimating = true;
+      const wrapper = document.getElementById('hero-card-wrapper');
+      const inner = document.getElementById('hero-card-inner');
+
+      wrapper.classList.add('card-swap-out');
+      setTimeout(() => {
+        inner.style.transition = 'none';
+        inner.classList.remove('rotate-y-180');
+        heroFlipped = false;
+
+        heroIndex = (heroIndex + dir + heroDeck.length) % heroDeck.length;
+        renderHeroCard();
+
+        void inner.offsetWidth;
+        inner.style.transition = '';
+
+        wrapper.classList.remove('card-swap-out');
+        wrapper.classList.add('card-swap-in');
+        setTimeout(() => {
+          wrapper.classList.remove('card-swap-in');
+          heroAnimating = false;
+        }, 280);
+      }, 190);
+    }
+
+    // ---------------------------------------------------------
+    // 4. BENTO KEYBOARD-FIRST INTERACTIVE KEYCAPS
+    // ---------------------------------------------------------
+    const keycapLabels = {
+      'Space': 'Space → Flip active flashcard',
+      'ArrowLeft': '← → Previous card',
+      'ArrowRight': '→ → Next card',
+      '1': '1 → Rate: Again (1m)',
+      '2': '2 → Rate: Good (3d)',
+      '3': '3 → Rate: Easy (7d)'
+    };
+
+    function pressKeycap(key) {
+      const btn = document.querySelector(`[data-key="${key}"]`);
+      const readout = document.getElementById('keycap-readout');
+      if (btn) {
+        btn.classList.add('is-pressed');
+        setTimeout(() => btn.classList.remove('is-pressed'), 160);
+      }
+      if (readout && keycapLabels[key]) {
+        readout.textContent = keycapLabels[key];
+        readout.classList.remove('text-[#888888]');
+        readout.classList.add('text-white');
+      }
+    }
+
+    // Global Keyboard Shortcuts (Ignored when typing in inputs)
+    document.addEventListener('keydown', (e) => {
+      const tag = document.activeElement.tagName.toLowerCase();
+      if (tag === 'input' || tag === 'textarea') return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        flipHeroCard();
+        pressKeycap('Space');
+      } else if (e.key === 'ArrowRight') {
+        navigateHeroCard(1);
+        pressKeycap('ArrowRight');
+      } else if (e.key === 'ArrowLeft') {
+        navigateHeroCard(-1);
+        pressKeycap('ArrowLeft');
+      } else if (['1', '2', '3'].includes(e.key)) {
+        pressKeycap(e.key);
+      }
+    });
+
+    // ---------------------------------------------------------
+    // 5. BENTO 18-WEEK MONOCHROME CONSISTENCY HEATMAP
+    // ---------------------------------------------------------
+    (function buildMonochromeHeatmap() {
+      const grid = document.getElementById('heatmap-grid');
+      const tooltip = document.getElementById('heatmap-tooltip');
+      const totalDays = 18 * 7; // 18 weeks
+
+      // 5 monochrome levels: matte black -> dark gray -> mid gray -> light gray -> pure white
+      const shades = [
+        'bg-[#18181b] border border-[#242428]',
+        'bg-[#3f3f46]',
+        'bg-[#71717a]',
+        'bg-[#d4d4d8]',
+        'bg-[#ffffff]'
+      ];
+
+      const today = new Date();
+      for (let i = totalDays - 1; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+
+        // Deterministic realistic study distribution
+        const seed = (i * 41 + 17) % 100;
+        let level = 0;
+        let reviews = 0;
+        if (seed < 14) { level = 0; reviews = 0; }
+        else if (seed < 36) { level = 1; reviews = 10 + (seed % 12); }
+        else if (seed < 62) { level = 2; reviews = 25 + (seed % 20); }
+        else if (seed < 84) { level = 3; reviews = 48 + (seed % 25); }
+        else { level = 4; reviews = 75 + (seed % 35); }
+
+        const sq = document.createElement('div');
+        sq.className = `w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-[3px] ${shades[level]} transition-transform duration-150 hover:scale-125 cursor-pointer`;
+        const dateLabel = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+        sq.addEventListener('mouseenter', () => {
+          tooltip.textContent = `${dateLabel}: ${reviews} cards reviewed`;
+          tooltip.classList.add('text-white');
+        });
+        sq.addEventListener('mouseleave', () => {
+          tooltip.textContent = 'Hover any square to inspect daily reviews';
+          tooltip.classList.remove('text-white');
+        });
+
+        grid.appendChild(sq);
+      }
+    })();
+
+    // ---------------------------------------------------------
+    // 6. INTERACTIVE MINI STUDY SESSION
+    // ---------------------------------------------------------
+    const studyBank = [
+      {
+        category: 'gk',
+        label: 'GENERAL KNOWLEDGE',
+        question: 'Which constitutional amendment lowered the voting age in India from 21 to 18?',
+        answer: '61st Constitutional Amendment Act, 1988',
+        detail: 'Amended Article 326 of the Indian Constitution, taking effect in March 1989.'
+      },
+      {
+        category: 'vocab',
+        label: 'VOCABULARY',
+        question: 'Laconic',
+        answer: 'Using very few words; concise to the point of seeming terse.',
+        detail: 'Example: "His laconic reply of \'Done\' ended the meeting."'
+      },
+      {
+        category: 'gk',
+        label: 'GENERAL KNOWLEDGE',
+        question: 'Which planet in our solar system has the highest surface temperature?',
+        answer: 'Venus (~465 °C)',
+        detail: 'Despite Mercury being closer to the Sun, Venus has a dense CO₂ atmosphere causing a runaway greenhouse effect.'
+      },
+      {
+        category: 'vocab',
+        label: 'VOCABULARY',
+        question: 'Pragmatic',
+        answer: 'Dealing with things sensibly and realistically based on practical considerations.',
+        detail: 'Example: "She took a pragmatic approach to solving the budget shortfall."'
+      },
+      {
+        category: 'gk',
+        label: 'GENERAL KNOWLEDGE',
+        question: 'Where is the headquarters of the International Court of Justice (ICJ) located?',
+        answer: 'The Hague, Netherlands',
+        detail: 'It is the only one of the six principal organs of the United Nations not located in New York.'
+      },
+      {
+        category: 'vocab',
+        label: 'VOCABULARY',
+        question: 'Ameliorate',
+        answer: 'To make something bad or unsatisfactory better.',
+        detail: 'Example: "The new policy aims to ameliorate rural healthcare access."'
+      }
+    ];
+
+    let activeFilter = 'all';
+    let filteredStudyCards = [...studyBank];
+    let studyIndex = 0;
+    let studyFlipped = false;
+    let masteredCount = 0;
+    let reviewedCount = 0;
+
+    function setStudyFilter(filter) {
+      activeFilter = filter;
+      filteredStudyCards = filter === 'all' ? [...studyBank] : studyBank.filter(c => c.category === filter);
+      studyIndex = 0;
+      studyFlipped = false;
+      masteredCount = 0;
+      reviewedCount = 0;
+
+      ['all', 'gk', 'vocab'].forEach(f => {
+        const btn = document.getElementById(`filter-${f}`);
+        if (f === filter) {
+          btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-medium bg-white text-black transition-all';
+        } else {
+          btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-medium text-[#a1a1aa] hover:text-white transition-all';
+        }
+      });
+
+      document.getElementById('study-card-inner').classList.remove('rotate-y-180');
+      renderStudyCard();
+    }
+
+    function renderStudyCard() {
+      const c = filteredStudyCards[studyIndex];
+      document.getElementById('study-tag-front').textContent = c.label;
+      document.getElementById('study-tag-back').textContent = c.label;
+      document.getElementById('study-question').textContent = c.question;
+      document.getElementById('study-answer').textContent = c.answer;
+      document.getElementById('study-detail').textContent = c.detail;
+      document.getElementById('study-counter').textContent = `${studyIndex + 1} / ${filteredStudyCards.length}`;
+
+      const progressPct = ((studyIndex + 1) / filteredStudyCards.length) * 100;
+      document.getElementById('study-progress-bar').style.width = `${progressPct}%`;
+
+      const masteryPct = reviewedCount === 0 ? 0 : Math.round((masteredCount / reviewedCount) * 100);
+      document.getElementById('study-mastery').textContent = `${masteryPct}%`;
+    }
+
+    function flipStudyCard() {
+      studyFlipped = !studyFlipped;
+      document.getElementById('study-card-inner').classList.toggle('rotate-y-180', studyFlipped);
+    }
+
+    function rateStudyCard(gotIt) {
+      reviewedCount++;
+      if (gotIt) masteredCount++;
+
+      const inner = document.getElementById('study-card-inner');
+      inner.classList.remove('rotate-y-180');
+      studyFlipped = false;
+
+      studyIndex = (studyIndex + 1) % filteredStudyCards.length;
+      setTimeout(() => {
+        renderStudyCard();
+      }, 150);
+
+      showToast(gotIt ? 'Marked "Got It" — mastery updated' : 'Scheduled for quick review');
+    }
+
+    // Initialize default views
+    renderHeroCard();
+    renderStudyCard();
+  </script>
 </body>
 </html>
