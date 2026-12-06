@@ -26,6 +26,11 @@ let browseState = { search: "", category: "All" };
 let toasts = [];
 let addCardOpen = false;
 let addCardError = "";
+let authError = "";
+let authBusy = false;
+let authEmail = "";
+let authPassword = "";
+let authScreenSkipped = false;
 
 document.documentElement.setAttribute("data-theme", Store.getSettings().theme || "dark");
 
@@ -142,6 +147,64 @@ function submitAddCard(form) {
   render();
 }
 
+// ---------- Auth (dummy signup/login demo) ----------
+const DEMO_ACCOUNTS = [
+  { label: "Demo account 1", email: "demo.recall.verify@gmail.com", password: "password123" },
+  { label: "Demo account 2", email: "demo2.recall.verify@gmail.com", password: "password123" },
+];
+
+async function quickDemoLogin(account) {
+  authError = "";
+  authBusy = true;
+  render();
+
+  const result = await Auth.signIn(account.email, account.password);
+  authBusy = false;
+
+  if (!result.ok) {
+    authError = result.error;
+    render();
+    return;
+  }
+
+  authEmail = "";
+  authPassword = "";
+  showToast(`Logged in as ${account.label}.`, "success");
+  render();
+}
+
+async function submitAuth(which, form) {
+  const email = form.email.value.trim();
+  const password = form.password.value;
+  authError = "";
+  authBusy = true;
+  render();
+
+  const result = which === "signup" ? await Auth.signUp(email, password) : await Auth.signIn(email, password);
+  authBusy = false;
+
+  if (!result.ok) {
+    authError = result.error;
+    render();
+    return;
+  }
+
+  authEmail = "";
+  authPassword = "";
+  if (result.needsConfirmation) {
+    showToast("Check your email to confirm your account.", "info");
+  } else {
+    showToast(which === "signup" ? "Account created." : "Logged in.", "success");
+  }
+  render();
+}
+
+async function submitSignOut() {
+  await Auth.signOut();
+  showToast("Signed out.", "info");
+  render();
+}
+
 // ---------- Keyboard shortcuts ----------
 document.addEventListener("keydown", e => {
   const tag = (e.target.tagName || "").toLowerCase();
@@ -220,6 +283,15 @@ function starButton(cardId) {
 // ---------- Layout ----------
 function render() {
   root.innerHTML = "";
+
+  if (Auth.isLoading()) return;
+
+  if (!Auth.getUser() && !authScreenSkipped) {
+    root.appendChild(renderAuthGate());
+    root.appendChild(renderToasts());
+    return;
+  }
+
   root.appendChild(renderNav());
   const section = el("div", "view");
   if (currentView === "home") section.appendChild(renderHome());
@@ -256,6 +328,104 @@ function renderToasts() {
   toasts.forEach(t => {
     wrap.appendChild(el("div", `toast toast-${t.type}`, t.message));
   });
+  return wrap;
+}
+
+// ---------- Auth gate ----------
+function buildAuthFields() {
+  const fragment = document.createDocumentFragment();
+
+  const form = document.createElement("form");
+  form.className = "modal-form";
+
+  const emailField = document.createElement("input");
+  emailField.type = "email";
+  emailField.name = "email";
+  emailField.placeholder = "Email";
+  emailField.setAttribute("aria-label", "Email");
+  emailField.required = true;
+  emailField.value = authEmail;
+  emailField.addEventListener("input", () => {
+    authEmail = emailField.value;
+  });
+
+  const passField = document.createElement("input");
+  passField.type = "password";
+  passField.name = "password";
+  passField.placeholder = "Password (min 6 characters)";
+  passField.setAttribute("aria-label", "Password");
+  passField.minLength = 6;
+  passField.required = true;
+  passField.value = authPassword;
+  passField.addEventListener("input", () => {
+    authPassword = passField.value;
+  });
+
+  form.appendChild(emailField);
+  form.appendChild(passField);
+
+  if (authError) form.appendChild(el("div", "modal-error", authError));
+
+  const actions = el("div", "modal-actions");
+  const signUpBtn = document.createElement("button");
+  signUpBtn.type = "submit";
+  signUpBtn.name = "signup";
+  signUpBtn.className = "btn secondary";
+  signUpBtn.disabled = authBusy;
+  signUpBtn.textContent = "Sign up";
+  const signInBtn = document.createElement("button");
+  signInBtn.type = "submit";
+  signInBtn.name = "signin";
+  signInBtn.className = "btn primary";
+  signInBtn.disabled = authBusy;
+  signInBtn.textContent = "Log in";
+  actions.appendChild(signUpBtn);
+  actions.appendChild(signInBtn);
+  form.appendChild(actions);
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const which = e.submitter && e.submitter.name === "signup" ? "signup" : "signin";
+    submitAuth(which, form);
+  });
+
+  fragment.appendChild(form);
+
+  fragment.appendChild(el("p", "hint", "Or jump straight in with a demo account — no typing required:"));
+  const demoRow = el("div", "data-row");
+  DEMO_ACCOUNTS.forEach(account => {
+    const demoBtn = document.createElement("button");
+    demoBtn.type = "button";
+    demoBtn.className = "btn secondary";
+    demoBtn.disabled = authBusy;
+    demoBtn.textContent = account.label;
+    demoBtn.addEventListener("click", () => quickDemoLogin(account));
+    demoRow.appendChild(demoBtn);
+  });
+  fragment.appendChild(demoRow);
+
+  return fragment;
+}
+
+function renderAuthGate() {
+  const wrap = el("div", "auth-gate");
+  const card = el("div", "auth-card");
+
+  card.appendChild(el("div", "brand", `<span class="brand-mark">R</span><span class="brand-text">Recall<span class="brand-sub">GK &amp; Vocabulary</span></span>`));
+  card.appendChild(el("p", "hint", "Sign in to continue. Your flashcard progress stays on this device either way."));
+  card.appendChild(buildAuthFields());
+
+  const skipBtn = document.createElement("button");
+  skipBtn.type = "button";
+  skipBtn.className = "skip-link";
+  skipBtn.textContent = "Continue without signing in";
+  skipBtn.addEventListener("click", () => {
+    authScreenSkipped = true;
+    render();
+  });
+  card.appendChild(skipBtn);
+
+  wrap.appendChild(card);
   return wrap;
 }
 
@@ -731,6 +901,31 @@ function renderFullHeatmap() {
 function renderSettings() {
   const wrap = el("div", "settings-view");
 
+  // Account (dummy Supabase signup/login demo)
+  const accountSection = el("div", "settings-section");
+  accountSection.appendChild(el("h3", "section-title", "Account"));
+
+  const user = Auth.getUser();
+  if (user) {
+    accountSection.appendChild(el("p", "hint", `Signed in as ${escapeHtml(user.email)}.`));
+    const signOutBtn = document.createElement("button");
+    signOutBtn.className = "btn secondary";
+    signOutBtn.textContent = "Log out";
+    signOutBtn.addEventListener("click", submitSignOut);
+    accountSection.appendChild(signOutBtn);
+  } else {
+    accountSection.appendChild(el("p", "hint", "You're browsing without an account."));
+    const signInBtn = document.createElement("button");
+    signInBtn.className = "btn primary";
+    signInBtn.textContent = "Sign in";
+    signInBtn.addEventListener("click", () => {
+      authScreenSkipped = false;
+      render();
+    });
+    accountSection.appendChild(signInBtn);
+  }
+  wrap.appendChild(accountSection);
+
   // Theme
   const themeSection = el("div", "settings-section");
   themeSection.appendChild(el("h3", "section-title", "Appearance"));
@@ -837,4 +1032,5 @@ function renderSettings() {
   return wrap;
 }
 
+Auth.onChange(render);
 render();

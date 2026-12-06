@@ -808,6 +808,50 @@ kbd {
   font-size: 0.95rem;
 }
 
+/* ---------- Auth gate ---------- */
+.auth-gate {
+  min-height: 100vh;
+  margin: 0 -20px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px 28px;
+  max-width: 420px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth-card .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.skip-link {
+  background: transparent;
+  border: none;
+  color: var(--text-faint);
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+  align-self: center;
+  padding: 4px;
+}
+
+.skip-link:hover {
+  color: var(--text-dim);
+}
+
 /* ---------- Modal ---------- */
 .modal-overlay {
   position: fixed;
